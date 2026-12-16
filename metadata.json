@@ -1,0 +1,6 @@
+{
+  "name": "Daniela — 15 Anos",
+  "description": "Convite interativo de luxo para a festa de 15 anos da Daniela — Sábado, 20 de Fevereiro de 2027, no Buffet Mediterrâneo em São Paulo.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

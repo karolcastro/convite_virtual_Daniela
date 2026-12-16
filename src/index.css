@@ -1,0 +1,266 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --bg-obsidian: #0a0a0a;
+    --surface-card: #121111;
+    --surface-elevated: #171515;
+    --rose-gold-light: #f4c2c2;
+    --rose-gold-mid: #e0bfb8;
+    --rose-gold-deep: #b88a82;
+    --gold-dust: #d4af37;
+    --text-primary: #f6f2ef;
+    --text-secondary: #cfc6c2;
+  }
+
+  html {
+    background-color: #0a0a0a;
+    color: #f6f2ef;
+    font-family: 'Montserrat', system-ui, -apple-system, sans-serif;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: #0a0a0a;
+    color: #f6f2ef;
+    overflow-x: hidden;
+    letter-spacing: 0.01em;
+  }
+
+  h1, h2, h3, .font-serif-luxury {
+    font-family: 'Playfair Display', Georgia, 'Times New Roman', serif;
+  }
+
+  .font-handwritten {
+    font-family: 'Qwitcher Grypen', 'Playfair Display', cursive;
+    letter-spacing: 0.02em;
+    word-spacing: 0.14em;
+  }
+}
+
+/* Efeito metálico Rosé Gold luminoso com alto contraste sobre o glitter dourado */
+.text-rose-gold-metallic {
+  background: linear-gradient(
+    135deg,
+    #fff3f0 0%,
+    #f9c8c4 24%,
+    #ffece8 50%,
+    #f1b6af 76%,
+    #fff5f2 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 3px 10px rgba(0, 0, 0, 0.98))
+    drop-shadow(0 0 22px rgba(0, 0, 0, 0.92))
+    drop-shadow(0 0 14px rgba(244, 194, 194, 0.35));
+}
+
+/* Destaque nítido em champanhe luminoso para "15 ANOS" sobre o fundo brilhante */
+.text-15-anos-highlight {
+  color: #fff5ea;
+  text-shadow:
+    0 2px 6px rgba(0, 0, 0, 1),
+    0 4px 18px rgba(0, 0, 0, 0.98),
+    0 0 24px rgba(244, 194, 194, 0.45);
+}
+
+/* Fundo metálico sutil para botões primários Rosé Gold */
+.btn-rose-gold {
+  background: linear-gradient(
+    135deg,
+    #d8ada6 0%,
+    #f3ccc9 48%,
+    #cf9e96 100%
+  );
+  color: #120d0d;
+  box-shadow: 0 10px 30px -12px rgba(244, 194, 194, 0.42);
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    filter 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.btn-rose-gold:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+  box-shadow: 0 14px 34px -10px rgba(244, 194, 194, 0.56);
+}
+
+.btn-rose-gold:active {
+  transform: scale(0.985);
+}
+
+/* Botão secundário com borda Rosé Gold fina e elegante */
+.btn-rose-gold-outline {
+  border: 1px solid rgba(224, 191, 184, 0.5);
+  background: rgba(18, 17, 17, 0.72);
+  color: #f4c2c2;
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.btn-rose-gold-outline:hover {
+  border-color: rgba(244, 194, 194, 0.9);
+  background: rgba(224, 191, 184, 0.12);
+  transform: translateY(-1px);
+}
+
+.btn-rose-gold-outline:active {
+  transform: scale(0.985);
+}
+
+/* Pulso sofisticado exclusivo do botão da tela de capa */
+@keyframes cover-pulse-ring {
+  0% {
+    transform: scale(1);
+    opacity: 0.58;
+  }
+  70% {
+    transform: scale(1.08);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.08);
+    opacity: 0;
+  }
+}
+
+.animate-cover-pulse::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: inherit;
+  border: 1px solid rgba(244, 194, 194, 0.7);
+  pointer-events: none;
+  animation: cover-pulse-ring 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+/* Textura sutil de brilho dourado radial no plano de fundo */
+.luxury-backdrop-glow {
+  background-image:
+    radial-gradient(circle at 20% 18%, rgba(212, 175, 55, 0.06) 0%, transparent 42%),
+    radial-gradient(circle at 82% 35%, rgba(224, 191, 184, 0.06) 0%, transparent 44%),
+    radial-gradient(circle at 50% 84%, rgba(212, 175, 55, 0.05) 0%, transparent 48%);
+}
+
+/* Fundo da referência em escala compacta para manter os pontos de glitter bem finos e delicados */
+.bg-glitter-fine-top {
+  background-image: url('/src/assets/images/fundo_glitter_convite.jpg');
+  background-repeat: repeat-x;
+  background-position: top center;
+  background-size: 320px auto;
+}
+
+.bg-glitter-fine-bottom {
+  background-image: url('/src/assets/images/fundo_glitter_convite.jpg');
+  background-repeat: repeat-x;
+  background-position: bottom center;
+  background-size: 320px auto;
+}
+
+@media (min-width: 768px) {
+  .bg-glitter-fine-top,
+  .bg-glitter-fine-bottom {
+    background-size: 380px auto;
+  }
+}
+
+/* Máscaras suaves para manter a cascata de glitter fina e delicada no topo e na base */
+.mask-fade-bottom {
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 42%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 42%, transparent 100%);
+}
+
+.mask-fade-top {
+  -webkit-mask-image: linear-gradient(to top, #000 0%, #000 42%, transparent 100%);
+  mask-image: linear-gradient(to top, #000 0%, #000 42%, transparent 100%);
+}
+
+/* Sombra sutil para garantir leitura nítida sobre o brilho do glitter dourado */
+.text-legibility {
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.92), 0 1px 3px rgba(0, 0, 0, 0.9);
+}
+
+/* Anel de foco acessível em Rosé Gold */
+.focus-rose:focus-visible {
+  outline: 2px solid #f4c2c2;
+  outline-offset: 3px;
+}
+
+/* Recorte frontal em V do envelope para a cartinha deslizar por dentro */
+.envelope-pocket-front {
+  clip-path: polygon(0 45%, 50% 62%, 100% 45%, 100% 100%, 0 100%);
+}
+
+/* Palco com perspectiva suave para o zoom e virada da cartinha */
+.perspective-stage {
+  perspective: 1200px;
+}
+
+/* Movimento contínuo e bem suave das camadas de brilho dourado no fundo */
+@keyframes glitter-breathe-top {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0.64;
+  }
+  50% {
+    transform: translate3d(0, 8px, 0);
+    opacity: 0.8;
+  }
+}
+
+@keyframes glitter-breathe-bottom {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0.6;
+  }
+  50% {
+    transform: translate3d(0, -8px, 0);
+    opacity: 0.76;
+  }
+}
+
+@keyframes ambient-gold-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.85;
+  }
+  50% {
+    transform: translate3d(0, 10px, 0) scale(1.04);
+    opacity: 1;
+  }
+}
+
+.animate-glitter-breathe-top {
+  animation: glitter-breathe-top 13s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-glitter-breathe-bottom {
+  animation: glitter-breathe-bottom 15s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-ambient-gold-drift {
+  animation: ambient-gold-drift 18s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-cover-pulse::after {
+    animation: none;
+    opacity: 0;
+  }
+  .animate-glitter-breathe-top,
+  .animate-glitter-breathe-bottom,
+  .animate-ambient-gold-drift {
+    animation: none;
+  }
+}
