@@ -1893,7 +1893,7 @@ export default function App() {
                 </svg>
               </div>
 
-              {/* Títulos em letra cursiva exatamente como na imagem de referência */}
+              {/* Títulos e texto em letra cursiva no mesmo estilo do restante do convite */}
               <h2 className="font-handwritten text-rose-gold-metallic mt-2 text-[58px] leading-[1.05] font-normal sm:text-[70px]">
                 Dress Code
               </h2>
@@ -1901,7 +1901,7 @@ export default function App() {
                 Esporte Fino
               </p>
 
-              <p className="text-legibility mx-auto mt-5 max-w-md text-xs leading-relaxed tracking-[0.14em] text-[#e7d4c9] sm:text-sm">
+              <p className="font-handwritten text-legibility mx-auto mt-4 max-w-[360px] text-[34px] leading-[1.32] font-normal text-[#fff6f0] sm:max-w-[540px] sm:text-[42px]">
                 {CONFIGURACAO_CONVITE.dressCode.descricao}
               </p>
             </RevealSection>
@@ -1911,16 +1911,16 @@ export default function App() {
              * -------------------------------------------------------------- */}
             <RevealSection
               id="rsvp"
-              className="mx-auto max-w-3xl border-t border-[#e0bfb8]/15 py-14 text-center sm:py-18"
+              className="mx-auto max-w-3xl border-t border-[#e0bfb8]/15 py-16 text-center sm:py-20"
             >
-              <p className="text-xs font-medium tracking-[0.24em] text-[#e0bfb8]">
-                Sua Presença é Fundamental
+              <p className="font-serif-luxury text-legibility text-sm italic tracking-[0.12em] text-[#e9d9d0] sm:text-[15px]">
+                Sua presença é fundamental
               </p>
-              <h2 className="font-serif-luxury text-rose-gold-metallic mt-3 text-[clamp(1.75rem,4.5vw,2.5rem)] leading-tight text-balance">
+              <h2 className="font-handwritten text-rose-gold-metallic mt-2 text-[52px] leading-[1.08] font-normal sm:text-[64px]">
                 Confirmação de Presença
               </h2>
 
-              <p className="mx-auto mt-5 max-w-lg text-[15px] leading-[1.8] font-light text-[#e5ddd9] sm:text-base">
+              <p className="font-handwritten text-legibility mx-auto mt-3 max-w-[360px] text-[34px] leading-[1.32] font-normal text-[#fff6f0] sm:max-w-[540px] sm:text-[42px]">
                 Para que cada detalhe seja preparado com todo carinho, pedimos que confirme sua presença abaixo.
               </p>
 
@@ -1930,11 +1930,13 @@ export default function App() {
                     href={CONFIGURACAO_CONVITE.linkGoogleForms}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="btn-rose-gold focus-rose inline-flex min-h-[52px] items-center justify-center gap-2.5 rounded-full px-9 py-3.5 text-sm font-semibold tracking-wide whitespace-nowrap"
+                    className="btn-rose-gold focus-rose inline-flex min-h-[62px] min-w-[248px] items-center justify-center gap-2.5 rounded-full px-10 py-2.5 sm:min-h-[68px] sm:min-w-[280px] sm:px-12"
                   >
-                    <CheckCircle2 className="h-4 w-4" strokeWidth={2} />
-                    <span>Confirmar Presença</span>
-                    <ExternalLink className="h-3.5 w-3.5 opacity-80" strokeWidth={2} />
+                    <CheckCircle2 className="h-5 w-5 shrink-0 text-[#140d0c]" strokeWidth={2} />
+                    <span className="font-handwritten text-[40px] leading-none font-bold tracking-normal text-[#140d0c] sm:text-[46px]">
+                      Confirmar Presença
+                    </span>
+                    <ExternalLink className="h-4 w-4 shrink-0 text-[#140d0c]/80" strokeWidth={2} />
                   </a>
                 ) : (
                   <button
@@ -1944,10 +1946,12 @@ export default function App() {
                       setRsvpJaConfirmado(null);
                       setModalRsvpAberto(true);
                     }}
-                    className="btn-rose-gold focus-rose inline-flex min-h-[52px] cursor-pointer items-center justify-center gap-2.5 rounded-full px-9 py-3.5 text-sm font-semibold tracking-wide whitespace-nowrap"
+                    className="btn-rose-gold focus-rose inline-flex min-h-[62px] min-w-[248px] cursor-pointer items-center justify-center gap-2.5 rounded-full px-10 py-2.5 sm:min-h-[68px] sm:min-w-[280px] sm:px-12"
                   >
-                    <CheckCircle2 className="h-4 w-4" strokeWidth={2} />
-                    <span>Confirmar Presença</span>
+                    <CheckCircle2 className="h-5 w-5 shrink-0 text-[#140d0c]" strokeWidth={2} />
+                    <span className="font-handwritten text-[40px] leading-none font-bold tracking-normal text-[#140d0c] sm:text-[46px]">
+                      Confirmar Presença
+                    </span>
                   </button>
                 )}
               </div>
