@@ -32,10 +32,10 @@ const CONFIGURACAO_CONVITE = {
   imagemEnvelopeCapa: '/src/assets/images/envelope_convite_daniela_1795998686407.jpg',
 
   // Data e horário oficial da festa (usado na exibição e na contagem regressiva)
-  // Formato ISO com fuso horário de Brasília (-03:00): 20/02/2027 às 19:00:00
-  dataEventoISO: '2027-02-20T19:00:00-03:00',
+  // Formato ISO com fuso horário de Brasília (-03:00): 20/02/2027 às 18:30:00
+  dataEventoISO: '2027-02-20T18:30:00-03:00',
   dataFormatada: 'Sábado, 20 de Fevereiro de 2027',
-  horarioFormatado: 'Das 19h00 às 01h00',
+  horarioFormatado: 'Das 18:30 às 01:00',
 
   // Mensagem de convite exibida logo abaixo do cabeçalho
   mensagemConvite:
@@ -438,7 +438,7 @@ function LuxuryPhoto({
 
 /* ============================================================================
  * HOOK DE CONTAGEM REGRESSIVA EM TEMPO REAL
- * Calcula Dias, Horas, Minutos e Segundos até 20/02/2027 às 19:00:00.
+ * Calcula Dias, Horas, Minutos e Segundos até 20/02/2027 às 18:30:00.
  * ========================================================================== */
 interface CountdownState {
   dias: number;
@@ -1524,7 +1524,7 @@ export default function App() {
                 {CONFIGURACAO_CONVITE.localEndereco}
               </p>
               <p className="font-handwritten text-legibility mt-3 text-[40px] leading-none font-normal text-[#f5dfb3] sm:text-[48px]">
-                19h00 às 01h00
+                18:30 às 01:00
               </p>
 
               {/* Botão pill grande com "Localização" em letra cursiva + seta curvada apontando para ele */}
@@ -1591,7 +1591,7 @@ export default function App() {
                 Momentos
               </h2>
 
-              <div className="mx-auto mt-10 grid max-w-4xl grid-cols-1 gap-6 sm:grid-cols-3 sm:gap-6">
+              <div className="mx-auto mt-8 grid max-w-[350px] grid-cols-3 gap-2.5 sm:mt-9 sm:max-w-xl sm:gap-5">
                 {CONFIGURACAO_CONVITE.fotosMomentos.map((foto) => (
                   <button
                     key={foto.id}
@@ -1603,10 +1603,10 @@ export default function App() {
                         grayscale: false,
                       })
                     }
-                    className="group focus-rose relative overflow-hidden rounded-2xl border border-[#e0bfb8]/45 bg-[#121111] p-2 text-left shadow-[0_18px_40px_-18px_rgba(0,0,0,0.9),0_0_28px_-14px_rgba(224,191,184,0.3)] transition-transform duration-200 hover:-translate-y-1 cursor-pointer"
+                    className="group focus-rose relative overflow-hidden rounded-xl border border-[#e0bfb8]/45 bg-[#121111] p-1 text-left shadow-[0_14px_30px_-14px_rgba(0,0,0,0.9),0_0_22px_-12px_rgba(224,191,184,0.28)] transition-transform duration-200 hover:-translate-y-1 cursor-pointer sm:rounded-2xl sm:p-1.5"
                     aria-label={`Ampliar foto: ${foto.legenda}`}
                   >
-                    <div className="relative aspect-[3/4] w-full overflow-hidden rounded-xl bg-[#0e0d0d] ring-1 ring-inset ring-[#f5d576]/20">
+                    <div className="relative aspect-[3/4] w-full overflow-hidden rounded-lg bg-[#0e0d0d] ring-1 ring-inset ring-[#f5d576]/20 sm:rounded-xl">
                       <LuxuryPhoto
                         src={foto.url}
                         alt={foto.alt}
@@ -1615,13 +1615,13 @@ export default function App() {
                       />
                       <div
                         aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 rounded-xl bg-[radial-gradient(ellipse_at_top,rgba(245,213,118,0.08)_0%,transparent_55%)]"
+                        className="pointer-events-none absolute inset-0 rounded-lg bg-[radial-gradient(ellipse_at_top,rgba(245,213,118,0.08)_0%,transparent_55%)] sm:rounded-xl"
                       />
                       <div
                         aria-hidden="true"
-                        className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/82 via-black/35 to-transparent"
+                        className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-black/85 via-black/40 to-transparent sm:h-18"
                       />
-                      <span className="font-serif-luxury absolute inset-x-4 bottom-3.5 text-center text-sm italic tracking-wide text-[#f6f2ef]">
+                      <span className="font-serif-luxury absolute inset-x-1.5 bottom-2 text-center text-[10px] leading-tight italic tracking-wide text-[#f6f2ef] sm:inset-x-2.5 sm:bottom-2.5 sm:text-xs">
                         {foto.legenda}
                       </span>
                     </div>
