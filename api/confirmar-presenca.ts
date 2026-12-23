@@ -239,73 +239,92 @@ async function enviarRequisicaoAppsScript(
   textoResposta: string;
   pediuLogin?: boolean;
 }> {
-  let urlAtual = webhookUrl;
-  let metodo: 'POST' | 'GET' = 'POST';
-  let resposta: globalThis.Response | null = null;
+  const executarEnvio = async () => {
+    let urlAtual = webhookUrl;
+    let metodo: 'POST' | 'GET' = 'POST';
+    let resposta: globalThis.Response | null = null;
 
-  for (let tentativa = 0; tentativa <= 3; tentativa++) {
-    resposta = await fetch(urlAtual, {
-      method: metodo,
-      headers:
-        metodo === 'POST'
-          ? {
-              'Content-Type': 'text/plain;charset=utf-8',
-              Accept: 'application/json, text/plain, */*',
-            }
-          : { Accept: 'application/json, text/plain, */*' },
-      body: metodo === 'POST' ? corpoJson : undefined,
-      redirect: 'manual',
-      signal: AbortSignal.timeout(9000),
-    });
+    for (let tentativa = 0; tentativa <= 3; tentativa++) {
+      resposta = await fetch(urlAtual, {
+        method: metodo,
+        headers:
+          metodo === 'POST'
+            ? {
+                'Content-Type': 'text/plain;charset=utf-8',
+                Accept: 'application/json, text/plain, */*',
+              }
+            : { Accept: 'application/json, text/plain, */*' },
+        body: metodo === 'POST' ? corpoJson : undefined,
+        redirect: 'manual',
+        signal: AbortSignal.timeout(20000),
+      });
 
-    if ([301, 302, 303, 307, 308].includes(resposta.status)) {
-      const location = resposta.headers.get('location');
-      if (!location) {
-        break;
+      if ([301, 302, 303, 307, 308].includes(resposta.status)) {
+        const location = resposta.headers.get('location');
+        if (!location) {
+          break;
+        }
+
+        const destino = validarUrlRedirecionamentoGoogle(location, urlAtual);
+        if (destino.pediuLogin) {
+          return {
+            status: resposta.status,
+            ok: false,
+            hostFinal: 'accounts.google.com',
+            textoResposta: '',
+            pediuLogin: true,
+          };
+        }
+        if (!destino.url) {
+          throw new Error('REDIRECIONAMENTO_NAO_PERMITIDO');
+        }
+
+        urlAtual = destino.url;
+        // Google Apps Script responde 302 após executar o doPost para ler o retorno via GET
+        metodo = resposta.status === 307 || resposta.status === 308 ? metodo : 'GET';
+        continue;
       }
 
-      const destino = validarUrlRedirecionamentoGoogle(location, urlAtual);
-      if (destino.pediuLogin) {
-        return {
-          status: resposta.status,
-          ok: false,
-          hostFinal: 'accounts.google.com',
-          textoResposta: '',
-          pediuLogin: true,
-        };
-      }
-      if (!destino.url) {
-        throw new Error('REDIRECIONAMENTO_NAO_PERMITIDO');
-      }
-
-      urlAtual = destino.url;
-      // Google Apps Script responde 302 após executar o doPost para ler o retorno via GET
-      metodo = resposta.status === 307 || resposta.status === 308 ? metodo : 'GET';
-      continue;
+      break;
     }
 
-    break;
-  }
-
-  if (!resposta) {
-    throw new Error('SEM_RESPOSTA_APPS_SCRIPT');
-  }
-
-  const textoResposta = await resposta.text();
-  const hostFinal = (() => {
-    try {
-      return new URL(urlAtual).hostname;
-    } catch {
-      return '';
+    if (!resposta) {
+      throw new Error('SEM_RESPOSTA_APPS_SCRIPT');
     }
-  })();
 
-  return {
-    status: resposta.status,
-    ok: resposta.ok,
-    hostFinal,
-    textoResposta,
+    const textoResposta = await resposta.text();
+    const hostFinal = (() => {
+      try {
+        return new URL(urlAtual).hostname;
+      } catch {
+        return '';
+      }
+    })();
+
+    return {
+      status: resposta.status,
+      ok: resposta.ok,
+      hostFinal,
+      textoResposta,
+    };
   };
+
+  try {
+    const primeiroResultado = await executarEnvio();
+    if ([502, 503, 504].includes(primeiroResultado.status)) {
+      await new Promise((resolve) => setTimeout(resolve, 1200));
+      return await executarEnvio();
+    }
+    return primeiroResultado;
+  } catch (err) {
+    const ehTimeout =
+      err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError');
+    if (ehTimeout || (err instanceof Error && err.message === 'REDIRECIONAMENTO_NAO_PERMITIDO')) {
+      throw err;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+    return await executarEnvio();
+  }
 }
 
 export default async function handler(req: ServerlessRequest, res: ServerlessResponse) {

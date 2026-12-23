@@ -249,66 +249,114 @@ async function enviarParaPlanilhaGoogle(
     dataHora: dataConfirmacao,
   });
 
-  let urlAtual = webhookUrl;
-  let metodo: 'POST' | 'GET' = 'POST';
-  let resposta: globalThis.Response | null = null;
+  const executarEnvio = async () => {
+    let urlAtual = webhookUrl;
+    let metodo: 'POST' | 'GET' = 'POST';
+    let resposta: globalThis.Response | null = null;
 
-  for (let tentativa = 0; tentativa <= 3; tentativa++) {
-    resposta = await fetch(urlAtual, {
-      method: metodo,
-      headers:
-        metodo === 'POST'
-          ? {
-              'Content-Type': 'text/plain;charset=utf-8',
-              Accept: 'application/json, text/plain, */*',
-            }
-          : { Accept: 'application/json, text/plain, */*' },
-      body: metodo === 'POST' ? corpoJson : undefined,
-      redirect: 'manual',
-      signal: AbortSignal.timeout(9000),
-    });
+    for (let tentativa = 0; tentativa <= 3; tentativa++) {
+      resposta = await fetch(urlAtual, {
+        method: metodo,
+        headers:
+          metodo === 'POST'
+            ? {
+                'Content-Type': 'text/plain;charset=utf-8',
+                Accept: 'application/json, text/plain, */*',
+              }
+            : { Accept: 'application/json, text/plain, */*' },
+        body: metodo === 'POST' ? corpoJson : undefined,
+        redirect: 'manual',
+        signal: AbortSignal.timeout(20000),
+      });
 
-    if ([301, 302, 303, 307, 308].includes(resposta.status)) {
-      const location = resposta.headers.get('location');
-      if (!location) {
-        break;
+      if ([301, 302, 303, 307, 308].includes(resposta.status)) {
+        const location = resposta.headers.get('location');
+        if (!location) {
+          break;
+        }
+
+        const destino = validarUrlRedirecionamentoGoogle(location, urlAtual);
+        if (destino.pediuLogin) {
+          return {
+            status: resposta.status,
+            ok: false,
+            hostFinal: 'accounts.google.com',
+            textoResposta: '',
+            pediuLogin: true,
+          };
+        }
+        if (!destino.url) {
+          throw new Error('REDIRECIONAMENTO_NAO_PERMITIDO');
+        }
+
+        urlAtual = destino.url;
+        metodo = resposta.status === 307 || resposta.status === 308 ? metodo : 'GET';
+        continue;
       }
 
-      const destino = validarUrlRedirecionamentoGoogle(location, urlAtual);
-      if (destino.pediuLogin) {
-        return {
-          erroMensagem:
-            'A planilha pediu login do Google. No Apps Script, defina "Executar como: Eu" e "Quem pode acessar: Qualquer pessoa" e faça uma nova implantação.',
-        };
-      }
-      if (!destino.url) {
-        return {
-          erroMensagem: 'O servidor da planilha retornou um redirecionamento não permitido.',
-        };
-      }
-
-      urlAtual = destino.url;
-      metodo = resposta.status === 307 || resposta.status === 308 ? metodo : 'GET';
-      continue;
+      break;
     }
 
-    break;
+    if (!resposta) {
+      return null;
+    }
+
+    const textoResposta = await resposta.text();
+    const hostFinal = (() => {
+      try {
+        return new URL(urlAtual).hostname;
+      } catch {
+        return '';
+      }
+    })();
+
+    return {
+      status: resposta.status,
+      ok: resposta.ok,
+      hostFinal,
+      textoResposta,
+      pediuLogin: false,
+    };
+  };
+
+  let resultadoFetch: Awaited<ReturnType<typeof executarEnvio>> = null;
+  try {
+    resultadoFetch = await executarEnvio();
+    if (resultadoFetch && [502, 503, 504].includes(resultadoFetch.status)) {
+      await new Promise((resolve) => setTimeout(resolve, 1200));
+      resultadoFetch = await executarEnvio();
+    }
+  } catch (err) {
+    if (err instanceof Error && err.message === 'REDIRECIONAMENTO_NAO_PERMITIDO') {
+      return {
+        erroMensagem: 'O servidor da planilha retornou um redirecionamento não permitido.',
+      };
+    }
+    const ehTimeout =
+      err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError');
+    if (ehTimeout) {
+      throw err;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+    resultadoFetch = await executarEnvio();
   }
 
-  if (!resposta) {
+  if (!resultadoFetch) {
     return {
-      erroMensagem: 'Não foi possível conectar à planilha do Google agora. Tente novamente em instantes.',
+      erroMensagem:
+        'Não foi possível conectar à planilha do Google agora. Tente novamente em instantes.',
     };
   }
 
-  const textoResposta = await resposta.text();
-  const hostFinal = (() => {
-    try {
-      return new URL(urlAtual).hostname;
-    } catch {
-      return '';
-    }
-  })();
+  if (resultadoFetch.pediuLogin) {
+    return {
+      erroMensagem:
+        'A planilha pediu login do Google. No Apps Script, defina "Executar como: Eu" e "Quem pode acessar: Qualquer pessoa" e faça uma nova implantação.',
+    };
+  }
+
+  const { textoResposta, hostFinal } = resultadoFetch;
+  const resposta = { status: resultadoFetch.status, ok: resultadoFetch.ok };
 
   if (hostFinal === 'accounts.google.com') {
     return {
