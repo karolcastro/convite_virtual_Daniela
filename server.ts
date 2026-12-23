@@ -108,12 +108,12 @@ function validarPayloadRsvp(body: unknown): { dados?: PayloadRsvp; erro?: string
 
   let acompanhantes: string[] = [];
   if (vaiComparecer === 'sim' && Array.isArray(entrada.acompanhantes)) {
-    if (entrada.acompanhantes.length > 10) {
-      return { erro: 'Número máximo de acompanhantes excedido.' };
+    if (entrada.acompanhantes.length > 1) {
+      return { erro: 'É permitido informar no máximo 1 acompanhante.' };
     }
     acompanhantes = entrada.acompanhantes.map((item) => limparTexto(item, 120));
     if (acompanhantes.some((item) => !item)) {
-      return { erro: 'Por favor, informe o nome completo de cada acompanhante.' };
+      return { erro: 'Por favor, informe o nome completo do acompanhante.' };
     }
   }
 

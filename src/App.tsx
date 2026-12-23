@@ -106,7 +106,7 @@ const CONFIGURACAO_CONVITE = {
     chavePix: '11970668326',
     chavePixExibicao: '(11) 97066-8326',
     tipoChavePix: 'Celular',
-    titularPix: 'Daniela (Aniversariante)',
+    titularPix: 'Daniela Santos',
     valorMinimoPix: 'R$ 150,00',
     linkExternoOpcional: '',
     sugestoes: [
@@ -850,8 +850,8 @@ export default function App() {
   };
 
   const handleMudarAcompanhantes = (valor: string) => {
-    const quantidade = Math.max(0, Number.parseInt(valor, 10) || 0);
-    setRsvpAcompanhantes(valor);
+    const quantidade = Math.min(1, Math.max(0, Number.parseInt(valor, 10) || 0));
+    setRsvpAcompanhantes(String(quantidade));
     setRsvpNomesAcompanhantes((anteriores) =>
       Array.from({ length: quantidade }, (_, indice) => anteriores[indice] ?? '')
     );
@@ -895,7 +895,7 @@ export default function App() {
       rsvpVaiComparecer === 'sim' &&
       acompanhantesLimpos.some((nomeAcompanhante) => !nomeAcompanhante)
     ) {
-      setRsvpErro('Por favor, informe o nome completo de cada acompanhante.');
+      setRsvpErro('Por favor, informe o nome completo do acompanhante.');
       return;
     }
 
@@ -2201,11 +2201,6 @@ export default function App() {
                       >
                         <option value="0">Apenas eu</option>
                         <option value="1">+ 1 acompanhante</option>
-                        <option value="2">+ 2 acompanhantes</option>
-                        <option value="3">+ 3 acompanhantes</option>
-                        <option value="4">+ 4 acompanhantes</option>
-                        <option value="5">+ 5 acompanhantes</option>
-                        <option value="6">+ 6 acompanhantes</option>
                       </select>
                     </div>
 
