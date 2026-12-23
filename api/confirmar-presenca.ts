@@ -74,6 +74,9 @@ function extrairDdiETelefone(telefoneBruto: string): { ddi: string; telefone: st
 
 function validarPayloadRsvp(body: unknown): { dados?: PayloadRsvp; erro?: string } {
   let entradaBruta = body;
+  if (typeof Buffer !== 'undefined' && Buffer.isBuffer(entradaBruta)) {
+    entradaBruta = entradaBruta.toString('utf8');
+  }
   if (typeof entradaBruta === 'string') {
     try {
       entradaBruta = JSON.parse(entradaBruta);
@@ -129,6 +132,11 @@ function validarPayloadRsvp(body: unknown): { dados?: PayloadRsvp; erro?: string
   };
 }
 
+const HOSTS_GOOGLE_PERMITIDOS = new Set([
+  'script.google.com',
+  'script.googleusercontent.com',
+]);
+
 function validarUrlAppsScript(urlBruta: string): string | null {
   try {
     const parsed = new URL(urlBruta);
@@ -144,6 +152,149 @@ function validarUrlAppsScript(urlBruta: string): string | null {
   } catch {
     return null;
   }
+}
+
+function validarUrlRedirecionamentoGoogle(
+  destinoBruto: string,
+  urlAtual: string
+): { url?: string; pediuLogin?: boolean } {
+  try {
+    const resolvido = new URL(destinoBruto, urlAtual);
+    if (resolvido.protocol !== 'https:') {
+      return {};
+    }
+    if (resolvido.hostname === 'accounts.google.com') {
+      return { pediuLogin: true };
+    }
+    if (!HOSTS_GOOGLE_PERMITIDOS.has(resolvido.hostname)) {
+      return {};
+    }
+    return { url: resolvido.toString() };
+  } catch {
+    return {};
+  }
+}
+
+function diagnosticarHtmlAppsScript(html: string): string | null {
+  if (/accounts\.google\.com|ServiceLogin/i.test(html)) {
+    return 'A planilha pediu login do Google. No Apps Script, defina "Executar como: Eu" e "Quem pode acessar: Qualquer pessoa" e faça uma nova implantação.';
+  }
+
+  const textoVisivel = html
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  if (/Script function not found:\s*doPost/i.test(textoVisivel)) {
+    return 'O Apps Script da planilha não possui a função doPost salva na implantação ativa. Salve o código e publique uma nova versão.';
+  }
+
+  if (
+    /You do not have permission|permission to call|autoriza|Authorization is required/i.test(
+      textoVisivel
+    )
+  ) {
+    return 'O Apps Script precisa ser autorizado na conta Google da planilha. Abra o Apps Script, execute uma vez para conceder permissão e publique novamente.';
+  }
+
+  if (
+    /unable to open the file|não foi possível abrir o arquivo|Page Not Found/i.test(textoVisivel)
+  ) {
+    return 'O Google não permitiu abrir o Apps Script da planilha. Na implantação, defina "Executar como: Eu" e "Quem pode acessar: Qualquer pessoa".';
+  }
+
+  if (/Cannot read properties of null|getActiveSheet|getActiveSpreadsheet/i.test(textoVisivel)) {
+    return 'O Apps Script precisa estar vinculado à planilha (criado em Extensões → Apps Script dentro da planilha) para acessar a aba ativa.';
+  }
+
+  if (
+    /class=["']errorMessage["']|TypeError:|ReferenceError:|SyntaxError:|Exception:/i.test(html)
+  ) {
+    return 'O código do Apps Script da planilha retornou um erro ao salvar. Revise a função doPost e publique uma nova versão da implantação.';
+  }
+
+  return null;
+}
+
+async function enviarRequisicaoAppsScript(
+  webhookUrl: string,
+  corpoJson: string
+): Promise<{
+  status: number;
+  ok: boolean;
+  hostFinal: string;
+  textoResposta: string;
+  pediuLogin?: boolean;
+}> {
+  let urlAtual = webhookUrl;
+  let metodo: 'POST' | 'GET' = 'POST';
+  let resposta: globalThis.Response | null = null;
+
+  for (let tentativa = 0; tentativa <= 3; tentativa++) {
+    resposta = await fetch(urlAtual, {
+      method: metodo,
+      headers:
+        metodo === 'POST'
+          ? {
+              'Content-Type': 'text/plain;charset=utf-8',
+              Accept: 'application/json, text/plain, */*',
+            }
+          : { Accept: 'application/json, text/plain, */*' },
+      body: metodo === 'POST' ? corpoJson : undefined,
+      redirect: 'manual',
+      signal: AbortSignal.timeout(9000),
+    });
+
+    if ([301, 302, 303, 307, 308].includes(resposta.status)) {
+      const location = resposta.headers.get('location');
+      if (!location) {
+        break;
+      }
+
+      const destino = validarUrlRedirecionamentoGoogle(location, urlAtual);
+      if (destino.pediuLogin) {
+        return {
+          status: resposta.status,
+          ok: false,
+          hostFinal: 'accounts.google.com',
+          textoResposta: '',
+          pediuLogin: true,
+        };
+      }
+      if (!destino.url) {
+        throw new Error('REDIRECIONAMENTO_NAO_PERMITIDO');
+      }
+
+      urlAtual = destino.url;
+      // Google Apps Script responde 302 após executar o doPost para ler o retorno via GET
+      metodo = resposta.status === 307 || resposta.status === 308 ? metodo : 'GET';
+      continue;
+    }
+
+    break;
+  }
+
+  if (!resposta) {
+    throw new Error('SEM_RESPOSTA_APPS_SCRIPT');
+  }
+
+  const textoResposta = await resposta.text();
+  const hostFinal = (() => {
+    try {
+      return new URL(urlAtual).hostname;
+    } catch {
+      return '';
+    }
+  })();
+
+  return {
+    status: resposta.status,
+    ok: resposta.ok,
+    hostFinal,
+    textoResposta,
+  };
 }
 
 export default async function handler(req: ServerlessRequest, res: ServerlessResponse) {
@@ -221,46 +372,58 @@ export default async function handler(req: ServerlessRequest, res: ServerlessRes
       dataHora: dataConfirmacao,
     };
 
-    const resposta = await fetch(webhookUrlValida, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(corpo),
-      redirect: 'follow',
-      signal: AbortSignal.timeout(12000),
-    });
+    const resultado = await enviarRequisicaoAppsScript(webhookUrlValida, JSON.stringify(corpo));
 
-    const textoResposta = await resposta.text();
-    const hostFinal = (() => {
+    if (resultado.pediuLogin || resultado.hostFinal === 'accounts.google.com') {
+      res.status(422).json({
+        ok: false,
+        erro: 'A planilha pediu login do Google. No Apps Script, defina "Executar como: Eu" e "Quem pode acessar: Qualquer pessoa" e faça uma nova implantação.',
+      });
+      return;
+    }
+
+    const erroHtml = diagnosticarHtmlAppsScript(resultado.textoResposta);
+    if (erroHtml) {
+      res.status(422).json({ ok: false, erro: erroHtml });
+      return;
+    }
+
+    if (!resultado.ok) {
+      const mensagemStatus =
+        resultado.status === 401 || resultado.status === 403
+          ? 'A planilha recusou o acesso. No Apps Script, confirme "Executar como: Eu" e "Quem pode acessar: Qualquer pessoa" em uma nova implantação.'
+          : resultado.status === 404
+            ? 'O link do Apps Script configurado não foi encontrado. Atualize GOOGLE_SHEETS_WEBHOOK_URL com a URL da implantação ativa.'
+            : `A planilha respondeu com erro (HTTP ${resultado.status}). Tente novamente em instantes.`;
+      res.status(422).json({ ok: false, erro: mensagemStatus });
+      return;
+    }
+
+    const textoLimpo = resultado.textoResposta.trim();
+    let jsonResposta: { ok?: boolean; duplicado?: boolean } | null = null;
+    if (textoLimpo) {
       try {
-        return new URL(resposta.url).hostname;
+        jsonResposta = JSON.parse(textoLimpo) as { ok?: boolean; duplicado?: boolean };
       } catch {
-        return '';
+        // Se o Google redirecionou para script.googleusercontent.com sem erro HTML, o doPost concluiu com sucesso
+        if (
+          resultado.hostFinal === 'script.googleusercontent.com' &&
+          !/<html|<!doctype/i.test(textoLimpo)
+        ) {
+          telefonesConfirmados.add(dados.telefone);
+          res.status(200).json({ ok: true });
+          return;
+        }
+        res.status(422).json({
+          ok: false,
+          erro: 'A planilha retornou uma resposta inválida. Verifique o código doPost no Apps Script e publique uma nova versão.',
+        });
+        return;
       }
-    })();
-
-    if (
-      hostFinal === 'accounts.google.com' ||
-      /accounts\.google\.com|ServiceLogin/i.test(textoResposta)
-    ) {
-      res.status(422).json({
-        ok: false,
-        erro: 'A planilha pediu login do Google. No Apps Script, defina "Quem pode acessar" como "Qualquer pessoa" e faça uma nova implantação.',
-      });
-      return;
     }
-
-    if (!resposta.ok) {
-      res.status(422).json({
-        ok: false,
-        erro: 'Não foi possível registrar na planilha agora. Tente novamente em instantes.',
-      });
-      return;
-    }
-
-    const jsonResposta = JSON.parse(textoResposta) as { ok?: boolean; duplicado?: boolean };
-    telefonesConfirmados.add(dados.telefone);
 
     if (jsonResposta?.duplicado) {
+      telefonesConfirmados.add(dados.telefone);
       res.status(409).json({
         ok: false,
         codigo: 'TELEFONE_JA_CONFIRMADO',
@@ -269,19 +432,24 @@ export default async function handler(req: ServerlessRequest, res: ServerlessRes
       return;
     }
 
-    if (!jsonResposta?.ok) {
+    if (jsonResposta && jsonResposta.ok === false) {
       res.status(422).json({
         ok: false,
-        erro: 'A planilha retornou uma resposta inesperada. Tente novamente.',
+        erro: 'A planilha recusou o registro desta confirmação. Tente novamente.',
       });
       return;
     }
 
+    telefonesConfirmados.add(dados.telefone);
     res.status(200).json({ ok: true });
-  } catch {
+  } catch (err) {
+    const ehTimeout =
+      err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError');
     res.status(422).json({
       ok: false,
-      erro: 'Não foi possível registrar na planilha agora. Tente novamente em instantes.',
+      erro: ehTimeout
+        ? 'A planilha demorou demais para responder. Tente novamente em alguns segundos.'
+        : 'Não foi possível conectar à planilha do Google agora. Tente novamente em instantes.',
     });
   }
 }
