@@ -172,7 +172,11 @@ function validarUrlRedirecionamentoGoogle(
   }
 }
 
-function diagnosticarHtmlAppsScript(html: string): string | null {
+function diagnosticarHtmlAppsScript(
+  html: string,
+  status: number,
+  hostFinal: string
+): string | null {
   if (/accounts\.google\.com|ServiceLogin/i.test(html)) {
     return 'A planilha pediu login do Google. No Apps Script, defina "Executar como: Eu" e "Quem pode acessar: Qualquer pessoa" e faça uma nova implantação.';
   }
@@ -183,6 +187,15 @@ function diagnosticarHtmlAppsScript(html: string): string | null {
     .replace(/<[^>]+>/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
+
+  if (
+    status === 404 ||
+    /Page Not Found|file you have requested does not exist|arquivo solicitado não existe/i.test(
+      textoVisivel
+    )
+  ) {
+    return `O endereço configurado em GOOGLE_SHEETS_WEBHOOK_URL não foi encontrado no Google (HTTP ${status}, ${hostFinal}). Copie a URL exata em Implantar → Gerenciar implantações e atualize a variável.`;
+  }
 
   if (/Script function not found:\s*doPost/i.test(textoVisivel)) {
     return 'O Apps Script da planilha não possui a função doPost salva na implantação ativa. Salve o código e publique uma nova versão.';
@@ -196,10 +209,8 @@ function diagnosticarHtmlAppsScript(html: string): string | null {
     return 'O Apps Script precisa ser autorizado na conta Google da planilha. Abra o Apps Script, execute uma vez para conceder permissão e publique novamente.';
   }
 
-  if (
-    /unable to open the file|não foi possível abrir o arquivo|Page Not Found/i.test(textoVisivel)
-  ) {
-    return 'O Google não permitiu abrir o Apps Script da planilha. Na implantação, defina "Executar como: Eu" e "Quem pode acessar: Qualquer pessoa".';
+  if (/unable to open the file|não foi possível abrir o arquivo/i.test(textoVisivel)) {
+    return `O Google recusou abrir o Apps Script da planilha (HTTP ${status}, ${hostFinal}). Confira se a implantação ativa usa "Executar como: Eu" e "Quem pode acessar: Qualquer pessoa" e se a URL salva em GOOGLE_SHEETS_WEBHOOK_URL é a mesma de Gerenciar implantações.`;
   }
 
   if (/Cannot read properties of null|getActiveSheet|getActiveSpreadsheet/i.test(textoVisivel)) {
@@ -306,7 +317,7 @@ async function enviarParaPlanilhaGoogle(
     };
   }
 
-  const erroHtml = diagnosticarHtmlAppsScript(textoResposta);
+  const erroHtml = diagnosticarHtmlAppsScript(textoResposta, resposta.status, hostFinal);
   if (erroHtml) {
     return { erroMensagem: erroHtml };
   }
